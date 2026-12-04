@@ -2,6 +2,37 @@ export const WEEKLY_SCHEDULE_EFFECTIVE_FROM = '2026-11-22'
 export const NORMAL_CLOSED_RESERVATION_DAYS = [1]
 const PREVIOUS_CLOSED_RESERVATION_DAYS = [2, 3]
 
+// Date-specific services override weekly closures without creating a continuous service.
+export const DATED_SERVICE_OVERRIDES = {
+  "2026-12-06": {
+    "lunch": true,
+    "dinner": true
+  },
+  "2026-12-07": {
+    "lunch": true,
+    "dinner": true
+  },
+  "2026-12-08": {
+    "lunch": true,
+    "dinner": false
+  },
+  "2026-12-09": {
+    "lunch": false,
+    "dinner": false
+  }
+}
+
+const DECEMBER_SCHEDULE_NOTICE = {
+  "es": "Horario excepcional · 6–9 diciembre 2026: domingo 6 y lunes 7, 12:30–15:30 y 19:30–22:45; martes 8, solo almuerzo 12:30–15:30; miércoles 9, cerrado. Desde el jueves 10 vuelve el horario habitual.",
+  "en": "Special hours · 6–9 December 2026: Sunday 6 and Monday 7, 12:30–15:30 and 19:30–22:45; Tuesday 8, lunch only 12:30–15:30; Wednesday 9, closed. Normal hours resume Thursday 10.",
+  "it": "Orari eccezionali · 6–9 dicembre 2026: domenica 6 e lunedì 7, 12:30–15:30 e 19:30–22:45; martedì 8, solo pranzo 12:30–15:30; mercoledì 9, chiuso. Da giovedì 10 tornano gli orari abituali.",
+  "fr": "Horaires exceptionnels · 6–9 décembre 2026 : dimanche 6 et lundi 7, 12:30–15:30 et 19:30–22:45 ; mardi 8, déjeuner uniquement 12:30–15:30 ; mercredi 9, fermé. Reprise des horaires habituels jeudi 10."
+}
+export function getTemporaryScheduleNotice(language = 'es', today = getTodayDateValue()) {
+  return today >= '2026-12-04' && today <= '2026-12-09'
+    ? DECEMBER_SCHEDULE_NOTICE[language] || DECEMBER_SCHEDULE_NOTICE.es : ''
+}
+
 export const SPECIAL_RESERVATION_DATES = {
   '2026-12-24': {
     isClosed: false,
@@ -56,6 +87,9 @@ export function getSpecialSchedule(dateValue) {
 export function isClosedReservationDate(dateValue) {
   if (!dateValue) return false
 
+  const services = DATED_SERVICE_OVERRIDES[dateValue]
+  if (services) return !services.lunch && !services.dinner
+
   const specialDate = getSpecialReservationDate(dateValue)
   if (specialDate) return specialDate.isClosed
 
@@ -65,6 +99,7 @@ export function isClosedReservationDate(dateValue) {
 }
 
 export function isDinnerClosed(dateValue) {
+  if (DATED_SERVICE_OVERRIDES[dateValue]) return !DATED_SERVICE_OVERRIDES[dateValue].dinner
   if (getSpecialSchedule(dateValue)) return isClosedReservationDate(dateValue)
   return isClosedReservationDate(dateValue) ||
     (dateValue >= WEEKLY_SCHEDULE_EFFECTIVE_FROM && getDayFromDateValue(dateValue) === 0)
@@ -99,5 +134,5 @@ export function getReservationTimeSlots(dateValue, today = getTodayDateValue()) 
 }
 
 export function getClosedDateMessage(dateValue, t) {
-  return t(getSpecialSchedule(dateValue)?.type === 'closed' ? 'locale.closedSpecialDate' : 'locale.closedDay')
+  return t((getSpecialSchedule(dateValue)?.type === 'closed' || (DATED_SERVICE_OVERRIDES[dateValue] && isClosedReservationDate(dateValue))) ? 'locale.closedSpecialDate' : 'locale.closedDay')
 }

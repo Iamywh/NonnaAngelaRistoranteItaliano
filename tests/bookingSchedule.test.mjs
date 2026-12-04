@@ -35,3 +35,20 @@ test('new weekly closures start on November 22 without changing earlier dates', 
   }
   assert.equal(getReservationTimeSlots('2027-02-14', today).at(-1), '15:15')
 })
+
+test('December 6–9 overrides preserve split services and expire by date', () => {
+  for (const date of ['2026-12-06', '2026-12-07']) {
+    const slots=getReservationTimeSlots(date, '2026-12-04')
+    assert.equal(slots.length,25)
+    assert.ok(slots.includes('12:30'))
+    assert.ok(slots.includes('19:30'))
+    assert.equal(slots.at(-1),'22:30')
+    assert.ok(!slots.includes('17:00'))
+  }
+  assert.equal(getReservationTimeSlots('2026-12-08','2026-12-04').at(-1),'15:15')
+  assert.deepEqual(getReservationTimeSlots('2026-12-09','2026-12-04'),[])
+  assert.equal(getReservationTimeSlots('2026-12-10','2026-12-04').at(-1),'22:30')
+  assert.equal(getReservationTimeSlots('2026-12-13','2026-12-04').at(-1),'15:15')
+  assert.deepEqual(getReservationTimeSlots('2026-12-14','2026-12-04'),[])
+  assert.equal(getReservationTimeSlots('2026-12-24','2026-12-04').at(-1),'17:45')
+})
