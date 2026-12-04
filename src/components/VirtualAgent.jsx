@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 import restaurantKnowledge from '../data/bot/restaurantKnowledge.json'
 import { buildAdvancedRestaurantAnswer } from '../data/bot/advancedMenuAssistant.js'
 import { getBookedGuestsForService } from '../lib/reservationAvailability.js'
-import { getReservationTimeSlots, getTodayDateValue, getSpecialReservationDate, getSpecialSchedule, isClosedReservationDate } from '../lib/scheduleExceptions.js'
+import { getTemporaryScheduleNotice, getReservationTimeSlots, getTodayDateValue, getSpecialReservationDate, getSpecialSchedule, isClosedReservationDate } from '../lib/scheduleExceptions.js'
 import '../styles/chatbot-reservations.css'
 
 const CHAT_STORAGE_KEY = 'nonna_angela_virtual_agent_messages'
@@ -225,7 +225,7 @@ function buildBasicAnswer(userText, language) {
   const restaurant = restaurantKnowledge.restaurant
 
   if (isHoursRequest(userText)) {
-    return CURRENT_HOURS[language] || CURRENT_HOURS.es
+    return [getTemporaryScheduleNotice(language), CURRENT_HOURS[language] || CURRENT_HOURS.es].filter(Boolean).join('\n\n')
   }
 
   if (containsAny(normalized, ['direccion', 'donde', 'ubicacion', 'address', 'location', 'adresse', 'indirizzo', 'endereco', 'endereço'])) {

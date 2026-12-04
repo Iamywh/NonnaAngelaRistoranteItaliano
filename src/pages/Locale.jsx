@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { useBlockedReservationSlots } from '../hooks/useBlockedReservationSlots.js'
 import { getBookedGuestsForService } from '../lib/reservationAvailability.js'
 import { filterBlockedSlots } from '../lib/reservationSlotBlocks.js'
-import { getReservationTimeSlots, getTodayDateValue, isBookableDate, getClosedDateMessage, getSpecialSchedule, isClosedReservationDate } from '../lib/scheduleExceptions.js'
+import { getTemporaryScheduleNotice, getReservationTimeSlots, getTodayDateValue, isBookableDate, getClosedDateMessage, getSpecialSchedule, isClosedReservationDate } from '../lib/scheduleExceptions.js'
 import '../styles/reservation-form.css'
 
 const SERVICE_CAPACITY = 50
@@ -109,7 +109,8 @@ function getPhoneCountry(iso) {
 }
 
 export default function Locale() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const temporaryScheduleNotice = getTemporaryScheduleNotice(language)
   const [reservation, setReservation] = useState(initialReservation)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState(null)
@@ -342,6 +343,7 @@ export default function Locale() {
         <div className="reservation-copy">
           <p className="eyebrow">{t('locale.reservationEyebrow')}</p>
           <h3>{t('locale.reservationTitle')}</h3>
+          {temporaryScheduleNotice && <p className="schedule-exception-notice">{temporaryScheduleNotice}</p>}
           <p>{t('locale.reservationIntro')}</p>
 
           <ol className="reservation-process-list">

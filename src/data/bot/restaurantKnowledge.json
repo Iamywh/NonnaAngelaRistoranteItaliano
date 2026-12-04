@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "restaurant": {
     "name": "Nonna Angela",
     "subtitle": "Ristorante Italiano",
@@ -169,7 +169,57 @@
           "isClosed": true
         }
       ],
-      "effectiveFrom": "2026-11-22"
+      "effectiveFrom": "2026-11-22",
+      "datedServiceOverrides": [
+        {
+          "date": "2026-12-06",
+          "isClosed": false,
+          "shifts": [
+            {
+              "type": "almuerzo",
+              "opens": "12:30",
+              "closes": "15:30"
+            },
+            {
+              "type": "cena",
+              "opens": "19:30",
+              "closes": "22:45"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-07",
+          "isClosed": false,
+          "shifts": [
+            {
+              "type": "almuerzo",
+              "opens": "12:30",
+              "closes": "15:30"
+            },
+            {
+              "type": "cena",
+              "opens": "19:30",
+              "closes": "22:45"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-08",
+          "isClosed": false,
+          "shifts": [
+            {
+              "type": "almuerzo",
+              "opens": "12:30",
+              "closes": "15:30"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-09",
+          "isClosed": true,
+          "shifts": []
+        }
+      ]
     },
     "reservationPolicy": {
       "status": "manual_confirmation_required",

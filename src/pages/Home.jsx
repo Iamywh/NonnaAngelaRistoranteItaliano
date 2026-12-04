@@ -1,8 +1,10 @@
 import React from 'react'
+import { getTemporaryScheduleNotice } from '../lib/scheduleExceptions.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 export default function Home({ setCurrentPage }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const temporaryScheduleNotice = getTemporaryScheduleNotice(language)
 
   const goToReservations = () => {
     setCurrentPage('locale')
@@ -48,6 +50,7 @@ export default function Home({ setCurrentPage }) {
 
       <div className="hero-card">
         <p>{t('home.hours')}</p>
+        {temporaryScheduleNotice && <p className="schedule-exception-notice">{temporaryScheduleNotice}</p>}
         <div className="hero-hours">
           {days.map(([labelKey, value]) => (
             <div key={labelKey}>
