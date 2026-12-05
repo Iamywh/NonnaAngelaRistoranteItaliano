@@ -1,3 +1,11 @@
+# Current release: automatic confirmation without email
+
+User approved publishing without email on December 5. The popup shows the booking summary and Close only. Public form, assistant and knowledge text no longer offer an email copy. The email action returns 503 deliberately, even if a secret is configured later. Gmail integration must be explicitly re-enabled and tested before restoring the button.
+
+Deploy reservation-booking and reservation-telegram-notify, then merge PR #53. Existing reservations remain unchanged. The service-only create RPC and private receipts are already deployed. No email credential is required for this release.
+
+The following documents the staged future email implementation; its email-release checklist does not block this no-email release.
+
 # Automatic website reservations
 
 Form and assistant now call `reservation-booking`, which validates the shared calendar and uses a service-only atomic RPC. New records have status and reservation_status `confirmed`, service_status `not_arrived`, and confirmed_at set. Existing bookings and legacy insert permissions are unchanged. No service-wide cover ceiling is used; the existing 1–20 guests per individual booking range remains. Manual slot blocks and dated closures are enforced.

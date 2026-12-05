@@ -33,6 +33,10 @@ Deno.serve(async req => {
    return json({reservation:data})
   }
   if(body.action==='email') {
+   // Email is intentionally paused until Gmail is configured and delivery tested.
+   return json({error:'Email temporarily unavailable'},503)
+   /* Future email delivery implementation:
+
    const email=typeof body.email==='string'?body.email.trim().toLowerCase():''
    if(!validEmail(email)) return json({error:'Invalid email'},400)
    const password=Deno.env.get('RESERVATION_GMAIL_APP_PASSWORD')?.replace(/\s/g, '')
@@ -49,6 +53,7 @@ Deno.serve(async req => {
     return json({sent:true})
    } catch { return json({error:'Email not sent; booking remains saved'},502) }
    finally { smtp.close() }
+   */
   }
   return json({error:'Invalid action'},400)
  } catch { return json({error:'Invalid or unavailable request'},400) }

@@ -223,7 +223,7 @@
     },
     "reservationPolicy": {
       "status": "automatic_confirmation",
-      "message": "La reserva se confirma automáticamente al guardarse. El cliente puede solicitar una copia por email.",
+      "message": "La reserva se confirma automáticamente al guardarse. El cliente puede consultar el resumen en pantalla.",
       "requiredFields": [
         "nombre",
         "fecha",
