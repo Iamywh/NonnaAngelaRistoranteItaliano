@@ -1,16 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { publicSupabase } from '../lib/supabaseClient.js'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import restaurantKnowledge from '../data/bot/restaurantKnowledge.json'
 import { buildAdvancedRestaurantAnswer } from '../data/bot/advancedMenuAssistant.js'
-import { getBookedGuestsForService } from '../lib/reservationAvailability.js'
+import { createAutomaticBooking, newBookingToken } from '../lib/automaticBooking.js'
+import BookingSuccessDialog from './reservations/BookingSuccessDialog.jsx'
+import { fetchBlockedReservationTimes } from '../lib/reservationSlotBlocks.js'
 import { getTemporaryScheduleNotice, getReservationTimeSlots, getTodayDateValue, getSpecialReservationDate, getSpecialSchedule, isClosedReservationDate } from '../lib/scheduleExceptions.js'
 import '../styles/chatbot-reservations.css'
 
 const CHAT_STORAGE_KEY = 'nonna_angela_virtual_agent_messages'
-const SERVICE_CAPACITY = 50
-const CLOSED_RESERVATION_STATUSES_FOR_CAPACITY = ['rejected', 'cancelled']
-const CLOSED_SERVICE_STATUSES_FOR_CAPACITY = ['completed', 'no_show']
 const MIN_GUESTS = 1
 const MAX_GUESTS = 20
 
@@ -133,17 +132,6 @@ function createLocalDate(year, month, day) {
   return new Date(year, month - 1, day)
 }
 
-function getReservationService(timeValue, dateValue = '') {
-  if (!timeValue) return null
-
-  const specialDate = getSpecialReservationDate(dateValue)
-  if (specialDate && !specialDate.isClosed) return 'special'
-
-  const [hours, minutes] = String(timeValue).split(':').map(Number)
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null
-  return hours * 60 + minutes < 17 * 60 ? 'lunch' : 'dinner'
-}
-
 function getReservationStatus(booking) {
   return booking?.reservation_status || booking?.status || 'pending'
 }
@@ -152,13 +140,6 @@ function getServiceStatus(booking) {
   if (booking?.service_status) return booking.service_status
   if (['seated', 'completed', 'no_show'].includes(booking?.status)) return booking.status
   return 'not_arrived'
-}
-
-function countsForServiceCapacity(booking) {
-  return (
-    !CLOSED_RESERVATION_STATUSES_FOR_CAPACITY.includes(getReservationStatus(booking)) &&
-    !CLOSED_SERVICE_STATUSES_FOR_CAPACITY.includes(getServiceStatus(booking))
-  )
 }
 
 function clampGuests(value) {
@@ -263,6 +244,9 @@ export default function VirtualAgent() {
   const [bookingForm, setBookingForm] = useState(initialBookingForm)
   const [bookingStatus, setBookingStatus] = useState({ type: '', message: '' })
   const [isSavingBooking, setIsSavingBooking] = useState(false)
+  const [savedBooking, setSavedBooking] = useState(null)
+  const requestToken = useRef(null)
+  const submitting = useRef(false)
 
   const [showModifySearchForm, setShowModifySearchForm] = useState(false)
   const [modifyPhone, setModifyPhone] = useState('')
@@ -373,14 +357,8 @@ export default function VirtualAgent() {
     if (isClosedReservationDate(date)) return t('locale.closedDay')
     if (!getReservationTimeSlots(date).includes(time)) return t('locale.timeRequired')
 
-    const service = getReservationService(time, date)
-    let bookedGuests = await getBookedGuestsForService(date, service)
-    if (existingReservation?.reservation_date === date &&
-        getReservationService(existingReservation.reservation_time, date) === service &&
-        countsForServiceCapacity(existingReservation)) {
-      bookedGuests = Math.max(0, bookedGuests - Number(existingReservation.guests || 0))
-    }
-    if (bookedGuests + Number(people || 0) > SERVICE_CAPACITY) return t('locale.full')
+    const blocked = await fetchBlockedReservationTimes(date)
+    if (blocked.includes(time)) return t('locale.timeRequired')
     return ''
   }
 
@@ -592,15 +570,12 @@ export default function VirtualAgent() {
 
   const handleBookingSubmit = async (event) => {
     event.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
     setIsSavingBooking(true)
     setBookingStatus({ type: '', message: '' })
 
     try {
-      if (bookingForm.confirmation_channel === 'email' && !bookingForm.email.trim()) {
-        setBookingStatus({ type: 'error', message: t('locale.emailRequired') })
-        return
-      }
-
       const validationError = await validateReservationFields({ date: bookingForm.date, time: bookingForm.time, people: bookingForm.people })
       if (validationError) {
         setBookingStatus({ type: 'error', message: validationError })
@@ -625,8 +600,10 @@ export default function VirtualAgent() {
         source: 'website'
       }
 
-      const { error } = await publicSupabase.from('reservations').insert([payload])
-      if (error) throw error
+      requestToken.current ||= newBookingToken()
+      const saved = await createAutomaticBooking(payload, requestToken.current, language)
+      setSavedBooking(saved)
+      requestToken.current = null
 
       const summary = [
         t('bot.bookingSaved'), '',
@@ -646,6 +623,7 @@ export default function VirtualAgent() {
       console.error(error)
       setBookingStatus({ type: 'error', message: t('bot.saveError', { detail: error?.message || 'error' }) })
     } finally {
+      submitting.current = false
       setIsSavingBooking(false)
     }
   }
@@ -721,6 +699,7 @@ export default function VirtualAgent() {
 
   return (
     <div className="virtual-agent">
+      {savedBooking && <BookingSuccessDialog booking={savedBooking} onClose={() => setSavedBooking(null)} />}
       {isOpen && (
         <div className="agent-window">
           <div className="agent-header">
@@ -792,13 +771,6 @@ export default function VirtualAgent() {
                 <input name="people" type="number" min={MIN_GUESTS} max={MAX_GUESTS} value={bookingForm.people} onChange={handleBookingChange} placeholder={t('bot.people')} required />
                 <input name="phone" value={bookingForm.phone} onChange={handleBookingChange} placeholder={t('bot.phone')} required />
               </div>
-
-              <input name="email" type="email" value={bookingForm.email} onChange={handleBookingChange} placeholder={t('bot.email')} />
-
-              <select name="confirmation_channel" value={bookingForm.confirmation_channel} onChange={handleBookingChange}>
-                <option value="whatsapp">{t('bot.confirmationWhatsapp')}</option>
-                <option value="email">{t('bot.confirmationEmail')}</option>
-              </select>
 
               <textarea name="notes" value={bookingForm.notes} onChange={handleBookingChange} placeholder={t('bot.notes')} rows="2" />
               {bookingStatus.message && <p className={`agent-inline-status ${bookingStatus.type}`}>{bookingStatus.message}</p>}

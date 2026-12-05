@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { publicSupabase } from '../lib/supabaseClient.js'
+import React, { useEffect, useRef, useState } from 'react'
+import { createAutomaticBooking, newBookingToken } from '../lib/automaticBooking.js'
+import BookingSuccessDialog from '../components/reservations/BookingSuccessDialog.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { useBlockedReservationSlots } from '../hooks/useBlockedReservationSlots.js'
-import { getBookedGuestsForService } from '../lib/reservationAvailability.js'
 import { filterBlockedSlots } from '../lib/reservationSlotBlocks.js'
 import { getTemporaryScheduleNotice, getReservationTimeSlots, getTodayDateValue, isBookableDate, getClosedDateMessage, getSpecialSchedule, isClosedReservationDate } from '../lib/scheduleExceptions.js'
 import '../styles/reservation-form.css'
 
-const SERVICE_CAPACITY = 50
 
 const PHONE_COUNTRIES = [
   { iso: 'ES', dial: '+34', name: 'España', flagCode: 'es' },
@@ -87,17 +86,6 @@ const initialReservation = {
   notes: '',
 }
 
-function getReservationService(timeValue, dateValue) {
-  if (!timeValue) return null
-
-  const specialSchedule = getSpecialSchedule(dateValue)
-  if (specialSchedule?.type === 'special_open') return 'special'
-
-  const [hours, minutes] = timeValue.split(':').map(Number)
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null
-  return hours * 60 + minutes < 17 * 60 ? 'lunch' : 'dinner'
-}
-
 function clampGuests(value) {
   const numericValue = Number(value)
   if (Number.isNaN(numericValue)) return MIN_GUESTS
@@ -115,80 +103,16 @@ export default function Locale() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
-  const [serviceAvailability, setServiceAvailability] = useState(null)
-  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false)
-  const [availabilityError, setAvailabilityError] = useState(null)
+  const [savedBooking, setSavedBooking] = useState(null)
+  const requestToken = useRef(null)
+  const submitting = useRef(false)
   const { blockedTimes: blockedReservationTimes, isLoading: isLoadingBlockedSlots, error: blockedSlotsError } = useBlockedReservationSlots(reservation.reservation_date)
   const reservationTimeSlots = filterBlockedSlots(getReservationTimeSlots(reservation.reservation_date), blockedReservationTimes)
   const isReservationDateClosed = isClosedReservationDate(reservation.reservation_date)
   const specialReservationSchedule = getSpecialSchedule(reservation.reservation_date)
   const closedDateMessage = getClosedDateMessage(reservation.reservation_date, t)
   const validDate = isBookableDate(reservation.reservation_date)
-  const selectedService = getReservationService(reservation.reservation_time, reservation.reservation_date)
-  const selectedGuests = Number(reservation.guests || 0)
   const selectedPhoneCountry = getPhoneCountry(reservation.phone_country_iso)
-  const isEmailConfirmation = reservation.confirmation_channel === 'email'
-
-  const getServiceLabel = (service) => {
-    if (service === 'lunch') return t('locale.lunch')
-    if (service === 'dinner') return t('locale.dinner')
-    if (service === 'special') return t('locale.service')
-    return t('locale.service')
-  }
-
-  const capacityStatus = useMemo(() => {
-    if (!serviceAvailability || !selectedService) {
-      return { bookedGuests: 0, remainingGuests: null, isCapacityBlocking: false }
-    }
-
-    const bookedGuests = serviceAvailability.bookedGuests
-    const remainingGuests = Math.max(SERVICE_CAPACITY - bookedGuests, 0)
-
-    return {
-      bookedGuests,
-      remainingGuests,
-      isCapacityBlocking: bookedGuests >= SERVICE_CAPACITY || bookedGuests + selectedGuests > SERVICE_CAPACITY,
-    }
-  }, [serviceAvailability, selectedGuests, selectedService])
-
-  useEffect(() => {
-    let shouldIgnore = false
-
-    const loadServiceAvailability = async () => {
-      setAvailabilityError(null)
-
-      if (!reservation.reservation_date || !reservation.reservation_time || !selectedService) {
-        setServiceAvailability(null)
-        setIsCheckingAvailability(false)
-        return
-      }
-
-      setIsCheckingAvailability(true)
-
-      try {
-        const bookedGuests = await getBookedGuestsForService(reservation.reservation_date, selectedService)
-
-        if (!shouldIgnore) {
-          setServiceAvailability({ bookedGuests, service: selectedService })
-        }
-      } catch (availabilityCheckError) {
-        console.error(availabilityCheckError)
-        if (!shouldIgnore) {
-          setServiceAvailability(null)
-          setAvailabilityError(t('locale.availabilityError'))
-        }
-      } finally {
-        if (!shouldIgnore) setIsCheckingAvailability(false)
-      }
-    }
-
-    loadServiceAvailability()
-
-    return () => {
-      shouldIgnore = true
-    }
-  }, [reservation.reservation_date, reservation.reservation_time, selectedService, t])
-
   useEffect(() => {
     if (!isLoadingBlockedSlots && reservation.reservation_time && !reservationTimeSlots.includes(reservation.reservation_time)) {
       setReservation(current => ({ ...current, reservation_time: '' }))
@@ -223,53 +147,36 @@ export default function Locale() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    if (isSubmitting) return
+    if (submitting.current) return
+    submitting.current = true
     setIsSubmitting(true)
     setMessage(null)
     setError(null)
 
     if (!validDate || blockedSlotsError || isLoadingBlockedSlots) {
       setError(isReservationDateClosed ? closedDateMessage : t(blockedSlotsError ? 'locale.availabilityError' : 'locale.invalidDate'))
+      submitting.current = false
       setIsSubmitting(false)
       return
     }
 
     if (isClosedReservationDate(reservation.reservation_date)) {
       setError(closedDateMessage)
-      setIsSubmitting(false)
-      return
-    }
-
-    if (isEmailConfirmation && !reservation.customer_email.trim()) {
-      setError(t('locale.emailRequired'))
+      submitting.current = false
       setIsSubmitting(false)
       return
     }
 
     if (!reservation.customer_phone_number.trim()) {
       setError(t('locale.phoneRequired'))
+      submitting.current = false
       setIsSubmitting(false)
       return
     }
 
     if (!reservationTimeSlots.includes(reservation.reservation_time)) {
       setError(t('locale.timeRequired'))
-      setIsSubmitting(false)
-      return
-    }
-
-    try {
-      const bookedGuests = await getBookedGuestsForService(reservation.reservation_date, selectedService)
-      setServiceAvailability({ bookedGuests, service: selectedService })
-
-      if (bookedGuests + Number(reservation.guests || 0) > SERVICE_CAPACITY) {
-        setError(t('locale.full'))
-        setIsSubmitting(false)
-        return
-      }
-    } catch (availabilityCheckError) {
-      console.error(availabilityCheckError)
-      setError(t('locale.availabilityError'))
+      submitting.current = false
       setIsSubmitting(false)
       return
     }
@@ -296,20 +203,23 @@ export default function Locale() {
     }
 
     try {
-      const { error: insertError } = await publicSupabase.from('reservations').insert([payload])
-      if (insertError) throw insertError
+      requestToken.current ||= newBookingToken()
+      const saved = await createAutomaticBooking(payload, requestToken.current, language)
+      setSavedBooking(saved)
+      requestToken.current = null
       setMessage(t('locale.success'))
       setReservation(initialReservation)
-      setServiceAvailability(null)
     } catch {
       setError(t('locale.submitError'))
     } finally {
+      submitting.current = false
       setIsSubmitting(false)
     }
   }
 
   return (
     <section className="content-page locale-page">
+      {savedBooking && <BookingSuccessDialog booking={savedBooking} onClose={() => setSavedBooking(null)} />}
       <div className="locale-hero">
         <div className="locale-hero-copy">
           <p className="eyebrow">{t('locale.eyebrow')}</p>
@@ -381,27 +291,6 @@ export default function Locale() {
             </label>
           </div>
 
-          <label>
-            {t('locale.email')} {isEmailConfirmation ? '' : t('common.optional')}
-            <input type="email" name="customer_email" value={reservation.customer_email} onChange={handleChange} placeholder={t('locale.emailPlaceholder')} required={isEmailConfirmation} />
-          </label>
-
-          <fieldset className="confirmation-channel-fieldset">
-            <legend>{t('locale.confirmationLegend')}</legend>
-            <div className="confirmation-channel-grid">
-              <label className={reservation.confirmation_channel === 'whatsapp' ? 'confirmation-channel-card selected' : 'confirmation-channel-card'}>
-                <input type="radio" name="confirmation_channel" value="whatsapp" checked={reservation.confirmation_channel === 'whatsapp'} onChange={handleChange} />
-                <span>WhatsApp</span>
-                <small>{t('locale.whatsappHelp')}</small>
-              </label>
-              <label className={reservation.confirmation_channel === 'email' ? 'confirmation-channel-card selected' : 'confirmation-channel-card'}>
-                <input type="radio" name="confirmation_channel" value="email" checked={reservation.confirmation_channel === 'email'} onChange={handleChange} />
-                <span>{t('locale.email')}</span>
-                <small>{t('locale.emailHelp')}</small>
-              </label>
-            </div>
-          </fieldset>
-
           <p className="form-helper strong">{t('locale.confirmationNotice')}</p>
 
           <div className="form-row">
@@ -444,23 +333,12 @@ export default function Locale() {
             </label>
           </div>
 
-          {isCheckingAvailability && <p className="form-message">{t('locale.checkingAvailability')}</p>}
-
-          {!isCheckingAvailability && selectedService && capacityStatus.remainingGuests !== null && !capacityStatus.isCapacityBlocking && (
-            <p className="form-message success">
-              {t('locale.availability', { service: getServiceLabel(selectedService), spots: capacityStatus.remainingGuests })}
-            </p>
-          )}
-
-          {!isCheckingAvailability && selectedService && capacityStatus.isCapacityBlocking && <p className="form-message error">{t('locale.full')}</p>}
-          {availabilityError && <p className="form-message error">{availabilityError}</p>}
-
           <label>
             {t('locale.notes')}
             <textarea name="notes" value={reservation.notes} onChange={handleChange} rows="4" placeholder={t('locale.notesPlaceholder')} />
           </label>
 
-          <button className="primary-button" type="submit" disabled={!validDate || Boolean(blockedSlotsError) || isSubmitting || isCheckingAvailability || isLoadingBlockedSlots || isReservationDateClosed || capacityStatus.isCapacityBlocking}>
+          <button className="primary-button" type="submit" disabled={!validDate || Boolean(blockedSlotsError) || isSubmitting || isLoadingBlockedSlots || isReservationDateClosed}>
             {isSubmitting ? t('common.sending') : t('locale.submit')}
           </button>
 

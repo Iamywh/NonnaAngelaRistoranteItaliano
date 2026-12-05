@@ -18,25 +18,16 @@ test('Public reservation client cannot inherit private Analytics session', () =>
   assert.match(publicBlock, /detectSessionInUrl: false/)
   assert.match(publicBlock, /storageKey: 'nonna-angela-public-reservations'/)
 })
-test('Public booking and chatbot reads/writes always use the anonymous client', () => {
-  for (const [name, source] of [['Locale',booking],['VirtualAgent',agent]]) {
-    assert.match(source, /import \{ publicSupabase \} from '\.\.\/lib\/supabaseClient\.js'/)
-    assert.match(source, /publicSupabase\.from\('reservations'\)/)
-    assert.doesNotMatch(source, /(?<!public)\bsupabase\.from\(/,name)
-  }
-})
-test('Availability and blocked times checks share the public session', () => {
-  for (const source of [availability, blockedSlots]) {
-    assert.match(source, /import \{ publicSupabase \} from '\.\/supabaseClient\.js'/)
+test('New public bookings use an anonymous Edge Function client without inheriting Analytics login', () => {
+  const api = load('src/lib/automaticBooking.js')
+  assert.match(api, /import \{ publicSupabase \} from/)
+  assert.match(api, /publicSupabase\.functions\.invoke\('reservation-booking'/)
+  for (const source of [booking, agent]) {
+    assert.match(source, /await createAutomaticBooking\(/)
+    assert.doesNotMatch(source, /(?<!public)\bsupabase\.from\(/)
+    assert.doesNotMatch(source, /getBookedGuestsForService|SERVICE_CAPACITY/)
   }
   assert.match(blockedSlots, /await publicSupabase/)
-  assert.match(availability, /publicSupabase\.rpc\('reservation_service_booked_guests'/)
-  assert.doesNotMatch(availability, /\.from\('reservations'\)/)
-  for (const source of [booking, agent]) {
-    assert.match(source, /from '\.\.\/lib\/reservationAvailability\.js'/)
-    assert.match(source, /await getBookedGuestsForService\(/)
-  }
-  assert.doesNotMatch(booking, /\.select\(/)
 })
 test('Reservation Telegram notification side effect remains attached for both clients', () => {
   assert.match(clients,/installReservationNotificationBridge\(supabase\)/)
