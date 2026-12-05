@@ -31,7 +31,7 @@ function buildTelegramMessage(reservation: Record<string, unknown>) {
     `📲 Canal elegido: ${cleanValue(reservation.confirmation_channel, 'whatsapp')}`,
     `📍 Zona: ${cleanValue(reservation.area_preference, 'indiferente')}`,
     '',
-    'Estado: pendiente de confirmar'
+    reservation.reservation_status === 'confirmed' ? 'Estado: confirmada automáticamente' : 'Estado: pendiente de confirmar'
   ]
 
   if (notes) {

@@ -222,8 +222,8 @@
       ]
     },
     "reservationPolicy": {
-      "status": "manual_confirmation_required",
-      "message": "La reserva solo será válida después de la confirmación del equipo.",
+      "status": "automatic_confirmation",
+      "message": "La reserva se confirma automáticamente al guardarse. El cliente puede solicitar una copia por email.",
       "requiredFields": [
         "nombre",
         "fecha",

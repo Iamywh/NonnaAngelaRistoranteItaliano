@@ -52,7 +52,7 @@ test('Anonymous reservation client remains separate from authenticated Analytics
     assert.ok(clients.includes(snippet),snippet)
   }
   for(const [name,source] of [['booking form',booking],['chatbot',agent]]){
-    assert.match(source,/publicSupabase[.]from[(]'reservations'[)]/,name)
+    assert.match(source,/await createAutomaticBooking[(]/,name)
     assert.doesNotMatch(source,/(?<!public)\bsupabase[.]from[(]'reservations'[)]/,name)
   }
   assert.match(analytics,/supabase[.]auth[.]signInWithPassword/)
