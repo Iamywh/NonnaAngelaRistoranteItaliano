@@ -87,7 +87,7 @@
     {
       "id": "cervezas",
       "title": "Cervezas",
-      "description": "Servicio fresco de barril.",
+      "description": "Cervezas de barril y en botella.",
       "items": [
         {
           "id": "cana",
@@ -118,6 +118,22 @@
           "id": "clara-jarra",
           "name": "Clara · Jarra",
           "price": 4.1
+        },
+        {
+          "id": "moretti-33cl",
+          "name": "Moretti · 33 cl",
+          "price": 3.7,
+          "subsection": {
+            "es": "Italianas",
+            "en": "Italian beers",
+            "fr": "Italiennes",
+            "it": "Italiane"
+          }
+        },
+        {
+          "id": "ichnusa-sin-filtrar-33cl",
+          "name": "Ichnusa (sin filtrar) · 33 cl",
+          "price": 4.5
         }
       ]
     },

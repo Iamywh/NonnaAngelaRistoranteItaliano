@@ -318,6 +318,7 @@ export const beverageTranslations = {
     jarra: { en: 'Large draught beer', fr: 'Grande bière pression', it: 'Birra grande alla spina' },
     'clara-cana': { en: 'Shandy · Small draught', fr: 'Panaché · Petit pression', it: 'Radler · Piccola alla spina' },
     'clara-jarra': { en: 'Shandy · Large draught', fr: 'Panaché · Grande pression', it: 'Radler · Grande alla spina' },
+    'ichnusa-sin-filtrar-33cl': { en: 'Ichnusa (unfiltered) · 33 cl', fr: 'Ichnusa (non filtrée) · 33 cl', it: 'Ichnusa (non filtrata) · 33 cl' },
     'mahou-sin-gluten': { en: 'Mahou Gluten Free', fr: 'Mahou sans gluten', it: 'Mahou senza glutine' },
     'grappa-barricata': { en: 'Barrel-aged grappa', fr: 'Grappa barricata', it: 'Grappa barricata' },
     rossini: {

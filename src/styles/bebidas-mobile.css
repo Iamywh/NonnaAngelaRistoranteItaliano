@@ -139,3 +139,9 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.drinks-page .drink-subsection-heading {
+  grid-column: 1 / -1;
+  margin: 14px 0 2px;
+  font-size: 19px;
+}

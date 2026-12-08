@@ -81,7 +81,12 @@ function DrinksSection({ category }) {
       ) : (
         <div className="drink-list">
           {category.items.map((item) => (
-            isServicePriceSection ? <ServicePriceRow key={item.id} item={item} /> : <DrinkRow key={item.id} item={item} />
+            <React.Fragment key={item.id}>
+              {item.subsection && (
+                <h3 className="drink-subsection-heading">{item.subsection[language] || item.subsection.es}</h3>
+              )}
+              {isServicePriceSection ? <ServicePriceRow item={item} /> : <DrinkRow item={item} />}
+            </React.Fragment>
           ))}
         </div>
       )}
