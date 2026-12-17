@@ -41,10 +41,10 @@ const LANGUAGE_LOCALES = {
 }
 
 const CURRENT_HOURS = {
-  "es": "Desde el 22 de noviembre de 2026: almuerzo de martes a domingo, 12:30–15:30. Cenas: martes, miércoles y jueves, 19:30–22:45; viernes y sábado, 19:30–23:00. Cerrado domingo noche y lunes todo el día. Horario especial: 24 y 31 de diciembre, 13:00–18:00; cerrado 25 de diciembre y 1 de enero.",
-  "en": "From November 22, 2026: lunch Tuesday to Sunday, 12:30–15:30. Dinner Tuesday, Wednesday and Thursday, 19:30–22:45; Friday and Saturday, 19:30–23:00. Closed Sunday evening and all Monday. Special hours: December 24 and 31, 13:00–18:00; closed December 25 and January 1.",
-  "fr": "À partir du 22 novembre 2026 : déjeuner du mardi au dimanche, 12:30–15:30. Dîner mardi, mercredi et jeudi, 19:30–22:45 ; vendredi et samedi, 19:30–23:00. Fermé dimanche soir et toute la journée du lundi. Horaires spéciaux : 24 et 31 décembre, 13:00–18:00 ; fermé le 25 décembre et le 1er janvier.",
-  "it": "Dal 22 novembre 2026: pranzo da martedì a domenica, 12:30–15:30. Cena martedì, mercoledì e giovedì, 19:30–22:45; venerdì e sabato, 19:30–23:00. Chiusi domenica sera e tutto il lunedì. Orari speciali: 24 e 31 dicembre, 13:00–18:00; chiusi 25 dicembre e 1 gennaio."
+  "es": "Desde el 22 de noviembre de 2026: almuerzo de martes a domingo, 12:30–15:30. Cenas: martes, miércoles y jueves, 19:30–22:45; viernes y sábado, 19:30–23:00. Cerrado domingo noche y lunes todo el día.",
+  "en": "From November 22, 2026: lunch Tuesday to Sunday, 12:30–15:30. Dinner Tuesday, Wednesday and Thursday, 19:30–22:45; Friday and Saturday, 19:30–23:00. Closed Sunday evening and all Monday.",
+  "fr": "À partir du 22 novembre 2026 : déjeuner du mardi au dimanche, 12:30–15:30. Dîner mardi, mercredi et jeudi, 19:30–22:45 ; vendredi et samedi, 19:30–23:00. Fermé dimanche soir et toute la journée du lundi.",
+  "it": "Dal 22 novembre 2026: pranzo da martedì a domenica, 12:30–15:30. Cena martedì, mercoledì e giovedì, 19:30–22:45; venerdì e sabato, 19:30–23:00. Chiusi domenica sera e tutto il lunedì."
 }
 
 const RESERVATION_WORDS = [

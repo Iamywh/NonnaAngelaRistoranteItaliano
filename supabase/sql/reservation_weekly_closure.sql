@@ -28,6 +28,30 @@ BEGIN
       MESSAGE = 'Horario excepcional del 6 al 9 de diciembre: selecciona un horario disponible. El 8 solo almuerzo y el 9 cerrado.';
   END IF;
 
+  -- Christmas and Reyes exceptions, Atlantic/Canary. Existing bookings are kept.
+  IF NEW.reservation_date IN (DATE '2026-12-21', DATE '2026-12-28', DATE '2027-01-04') THEN
+    IF ((NEW.reservation_time BETWEEN TIME '12:30' AND TIME '15:15')
+        OR (NEW.reservation_time BETWEEN TIME '19:30' AND TIME '22:30'))
+       AND EXTRACT(MINUTE FROM NEW.reservation_time)::integer % 15 = 0
+       AND EXTRACT(SECOND FROM NEW.reservation_time) = 0 THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Horario festivo: selecciona un horario de almuerzo o cena.';
+  END IF;
+
+  IF NEW.reservation_date IN (DATE '2026-12-25', DATE '2027-01-01', DATE '2027-01-07') THEN
+    RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Restaurante cerrado en esta fecha.';
+  END IF;
+
+  IF NEW.reservation_date IN (DATE '2026-12-24', DATE '2026-12-31', DATE '2027-01-06') THEN
+    IF NEW.reservation_time BETWEEN TIME '13:00' AND TIME '16:45'
+       AND EXTRACT(MINUTE FROM NEW.reservation_time)::integer % 15 = 0
+       AND EXTRACT(SECOND FROM NEW.reservation_time) = 0 THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Horario festivo: solo almuerzo de 13:00 a 17:00.';
+  END IF;
+
   IF NEW.reservation_date >= DATE '2026-11-22'
      AND (EXTRACT(DOW FROM NEW.reservation_date) = 1
        OR (EXTRACT(DOW FROM NEW.reservation_date) = 0
