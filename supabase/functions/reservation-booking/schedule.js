@@ -19,7 +19,10 @@ export const DATED_SERVICE_OVERRIDES = {
   "2026-12-09": {
     "lunch": false,
     "dinner": false
-  }
+  },
+  "2026-12-21": { lunch: true, dinner: true },
+  "2026-12-28": { lunch: true, dinner: true },
+  "2027-01-04": { lunch: true, dinner: true }
 }
 
 const DECEMBER_SCHEDULE_NOTICE = {
@@ -28,7 +31,17 @@ const DECEMBER_SCHEDULE_NOTICE = {
   "it": "Orari eccezionali · 6–9 dicembre 2026: domenica 6 e lunedì 7, 12:30–15:30 e 19:30–22:45; martedì 8, solo pranzo 12:30–15:30; mercoledì 9, chiuso. Da giovedì 10 tornano gli orari abituali.",
   "fr": "Horaires exceptionnels · 6–9 décembre 2026 : dimanche 6 et lundi 7, 12:30–15:30 et 19:30–22:45 ; mardi 8, déjeuner uniquement 12:30–15:30 ; mercredi 9, fermé. Reprise des horaires habituels jeudi 10."
 }
+const HOLIDAY_SCHEDULE_NOTICE = {
+  "es": "Horario especial solo durante las fiestas: 24 y 31 de diciembre y 6 de enero, solo almuerzo de 13:00 a 17:00. Cerrado el 25 de diciembre y el 1 y 7 de enero. El 21 y 28 de diciembre y el 4 de enero, abiertos para almuerzo y cena. Los domingos, solo almuerzo.",
+  "en": "Festive period only: lunch from 13:00 to 17:00 on December 24 and 31 and January 6. Closed December 25 and January 1 and 7. Open for lunch and dinner December 21 and 28 and January 4. Sundays remain lunch only.",
+  "it": "Orari validi solo durante le feste: il 24 e 31 dicembre e il 6 gennaio, solo pranzo dalle 13:00 alle 17:00. Chiuso il 25 dicembre e l’1 e 7 gennaio. Il 21 e 28 dicembre e il 4 gennaio, aperto a pranzo e cena. La domenica, solo pranzo.",
+  "fr": "Horaires valables uniquement pendant les fêtes : déjeuner de 13:00 à 17:00 les 24 et 31 décembre et le 6 janvier. Fermé le 25 décembre et les 1er et 7 janvier. Ouvert midi et soir les 21 et 28 décembre et le 4 janvier. Le dimanche, déjeuner uniquement."
+}
+
 export function getTemporaryScheduleNotice(language = 'es', today = getTodayDateValue()) {
+  if (today >= '2026-12-17' && today <= '2027-01-07') {
+    return HOLIDAY_SCHEDULE_NOTICE[language] || HOLIDAY_SCHEDULE_NOTICE.es
+  }
   return today >= '2026-12-04' && today <= '2026-12-09'
     ? DECEMBER_SCHEDULE_NOTICE[language] || DECEMBER_SCHEDULE_NOTICE.es : ''
 }
@@ -38,9 +51,9 @@ export const SPECIAL_RESERVATION_DATES = {
     isClosed: false,
     label: 'Nochebuena',
     opens: '13:00',
-    closes: '18:00',
+    closes: '17:00',
     firstReservation: '13:00',
-    lastReservation: '17:45',
+    lastReservation: '16:45',
   },
   '2026-12-25': {
     isClosed: true,
@@ -50,13 +63,25 @@ export const SPECIAL_RESERVATION_DATES = {
     isClosed: false,
     label: 'Nochevieja',
     opens: '13:00',
-    closes: '18:00',
+    closes: '17:00',
     firstReservation: '13:00',
-    lastReservation: '17:45',
+    lastReservation: '16:45',
   },
   '2027-01-01': {
     isClosed: true,
     label: 'Año Nuevo',
+  },
+  '2027-01-06': {
+    isClosed: false,
+    label: 'Día de Reyes',
+    opens: '13:00',
+    closes: '17:00',
+    firstReservation: '13:00',
+    lastReservation: '16:45',
+  },
+  '2027-01-07': {
+    isClosed: true,
+    label: 'Cierre excepcional',
   },
 }
 
@@ -100,7 +125,7 @@ export function isClosedReservationDate(dateValue) {
 
 export function isDinnerClosed(dateValue) {
   if (DATED_SERVICE_OVERRIDES[dateValue]) return !DATED_SERVICE_OVERRIDES[dateValue].dinner
-  if (getSpecialSchedule(dateValue)) return isClosedReservationDate(dateValue)
+  if (getSpecialSchedule(dateValue)) return true
   return isClosedReservationDate(dateValue) ||
     (dateValue >= WEEKLY_SCHEDULE_EFFECTIVE_FROM && getDayFromDateValue(dateValue) === 0)
 }

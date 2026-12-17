@@ -142,14 +142,14 @@
           ]
         }
       ],
-      "humanReadable": "Desde el 22 de noviembre de 2026: almuerzo de martes a domingo, 12:30–15:30. Cenas: martes, miércoles y jueves, 19:30–22:45; viernes y sábado, 19:30–23:00. Cerrado domingo noche y lunes todo el día. Horario especial: 24 y 31 de diciembre, 13:00–18:00; cerrado 25 de diciembre y 1 de enero.",
+      "humanReadable": "Desde el 22 de noviembre de 2026: almuerzo de martes a domingo, 12:30–15:30. Cenas: martes, miércoles y jueves, 19:30–22:45; viernes y sábado, 19:30–23:00. Cerrado domingo noche y lunes todo el día.",
       "specialDates": [
         {
           "date": "2026-12-24",
           "label": "Nochebuena",
           "isClosed": false,
           "opens": "13:00",
-          "closes": "18:00"
+          "closes": "17:00"
         },
         {
           "date": "2026-12-25",
@@ -161,16 +161,21 @@
           "label": "Nochevieja",
           "isClosed": false,
           "opens": "13:00",
-          "closes": "18:00"
+          "closes": "17:00"
         },
         {
           "date": "2027-01-01",
           "label": "Año Nuevo",
           "isClosed": true
-        }
+        },
+        { "date": "2027-01-06", "label": "Día de Reyes", "isClosed": false, "opens": "13:00", "closes": "17:00" },
+        { "date": "2027-01-07", "label": "Cierre excepcional", "isClosed": true }
       ],
       "effectiveFrom": "2026-11-22",
       "datedServiceOverrides": [
+        {"date": "2026-12-21", "isClosed": false, "shifts": [{"type": "almuerzo", "opens": "12:30", "closes": "15:30"}, {"type": "cena", "opens": "19:30", "closes": "22:45"}]},
+        {"date": "2026-12-28", "isClosed": false, "shifts": [{"type": "almuerzo", "opens": "12:30", "closes": "15:30"}, {"type": "cena", "opens": "19:30", "closes": "22:45"}]},
+        {"date": "2027-01-04", "isClosed": false, "shifts": [{"type": "almuerzo", "opens": "12:30", "closes": "15:30"}, {"type": "cena", "opens": "19:30", "closes": "22:45"}]},
         {
           "date": "2026-12-06",
           "isClosed": false,

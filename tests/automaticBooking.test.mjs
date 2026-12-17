@@ -7,7 +7,7 @@ test('server and client calendar use exactly the same rules',()=>{
  assert.equal(readFileSync(new URL('../src/lib/scheduleExceptions.js',import.meta.url),'utf8'),readFileSync(new URL('../supabase/functions/reservation-booking/schedule.js',import.meta.url),'utf8'))
 })
 test('automatic bookings honor exceptional closures and time slots',()=>{
- for(const [date,time,allowed] of [['2026-12-06','19:30',true],['2026-12-07','19:30',true],['2026-12-08','13:00',true],['2026-12-08','19:30',false],['2026-12-09','13:00',false],['2026-12-14','13:00',false],['2026-12-24','17:45',true],['2026-12-25','13:00',false]]) {
+ for(const [date,time,allowed] of [['2026-12-06','19:30',true],['2026-12-07','19:30',true],['2026-12-08','13:00',true],['2026-12-08','19:30',false],['2026-12-09','13:00',false],['2026-12-14','13:00',false],['2026-12-24','16:45',true],['2026-12-24','17:00',false],['2026-12-21','19:30',true],['2027-01-06','16:45',true],['2027-01-06','19:30',false],['2027-01-07','13:00',false],['2026-12-25','13:00',false]]) {
   const run=()=>validateBooking({...base,reservation_date:date,reservation_time:time},'2026-12-05')
   if(allowed) assert.equal(run().reservation_date,date);else assert.throws(run)
  }
